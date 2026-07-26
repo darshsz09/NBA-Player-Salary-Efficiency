@@ -1,0 +1,118 @@
+---
+title: "Data-Driven Optimization of Starting Lineup: Valuing NBA Players for the Detroit Pistons"
+author: "u3273191"
+date: "`r Sys.Date()`"
+format: html
+editor: visual
+---
+```{r setup, include=FALSE}
+source("analysis_code.R")
+```
+
+
+
+
+## Abstract
+
+The Detroit Pistons concluded the 2022–2023 NBA season with the league’s lowest record, prompting a strategic shift toward data-driven decision-making in player selection. This study aims to identify the most cost-effective starting five players across all positions (PG, SG, SF, PF, C) within the constraints of the Pistons’ $139 million payroll. A custom performance metric was developed using publicly available player and salary data from the 2022–2023 season. Fuzzy matching was employed to reconcile inconsistencies in player names across datasets. Performance was measured in relation to salary (i.e., performance per million dollars) to select high-efficiency, low-cost athletes. Exploratory analysis revealed that certain lower-paid players significantly outperformed high-profile stars in cost-efficiency terms. This report presents a reproducible analytical framework to guide recruitment and roster planning, providing actionable recommendations that balance budgetary constraints with on-court productivity.
+
+## Introduction
+
+Basketball teams increasingly rely on analytics to inform roster construction, contract negotiations, and game strategy. The Detroit Pistons’ underwhelming performance in the 2022–2023 NBA season (17 wins, 65 losses) signals an urgent need to adopt data science practices for competitive improvement. The goal of this project is to apply statistical modeling and programming skills to identify undervalued NBA players who can deliver high performance at a low cost.
+
+Modern player evaluation often incorporates advanced metrics beyond traditional box score statistics. Techniques such as player efficiency rating (PER), win shares, and value over replacement player (VORP) aim to quantify impact, but team-specific budgeting constraints necessitate further tailoring (Berri, Schmidt & Brook, 2006). In this study, we derive a performance metric from a blend of core statistics — points, rebounds, assists, steals, blocks, and turnovers — to capture overall productivity. This metric is then normalized by salary to produce a value-for-money estimate.
+
+We focus specifically on the starting five, ensuring each player selected occupies a distinct court position. This work contributes to the growing body of sports analytics by integrating reproducible code, sound statistical reasoning, and practical team management considerations (Alamar, 2013; Oliver, 2004). The analysis demonstrates how a constrained NBA team like the Pistons can maximize return on investment through evidence-based talent selection.
+
+## Methods
+
+This project used three primary datasets provided as CSV files: player statistics from the 2019–2023 NBA seasons, team statistics from 2012–2023, and player salaries for the 2022–2023 season. These datasets were cleaned using the `janitor` package to standardize column names. Data analysis was conducted in R using Quarto, following literate programming best practices.
+
+To isolate relevant data, the player and team datasets were filtered for the 2022–2023 season. A custom performance metric was created by summing positive in-game statistics — points, rebounds (offensive and defensive), assists, steals, and blocks — and subtracting turnovers. This raw performance score was then divided by the player's annual salary (in millions of USD) to compute a "performance per million" value.
+
+Due to discrepancies in player name formats across the performance and salary datasets, fuzzy string matching (via `stringdist_inner_join` in the `fuzzyjoin` package) was employed. This allowed the joining of records with similar but not identical name entries. Only the best match per player was retained based on minimum string distance.
+
+To ensure positional diversity, players were categorized into five standard basketball positions (PG, SG, SF, PF, C). Players with general labels like "Guard" or "Forward" were mapped to appropriate specific positions using logical assumptions. Filtering and ranking were applied to identify the top performer by position based on the performance per salary metric. Additionally, the top three players per position were recorded for alternative selection scenarios.
+
+All analytical outputs, including summary tables, were rendered using `knitr::kable()` and exported in CSV format where necessary.
+
+## Report Structure (with Embedded Quarto Code Blocks)
+
+### 2. Results
+
+The results section outlines the key findings of the analysis, beginning with identifying players who provide the highest value for money based on their performance metric relative to salary. These findings are split into three primary outputs.
+
+#### 2.1 Top 10 Players by Performance per Salary
+
+The following table displays the top 10 players in the league who generated the highest performance per million dollars of salary:
+
+```{r}
+
+library(tidyverse)      # includes dplyr, ggplot2, readr, etc.
+library(knitr)          # for kable
+library(janitor)        # for clean_names
+library(fuzzyjoin)      # for stringdist_inner_join
+
+
+player_data %>%
+  arrange(desc(perf_per_million)) %>%
+  select(athlete, position, team, salary_million, performance_metric, perf_per_million) %>%
+  head(10) %>%
+  kable(caption = "Top 10 NBA Players by Performance per Salary Dollar")
+```
+
+#### 2.2 Top Player by Position
+
+To ensure positional balance, one top-value player was selected from each of the five major positions (PG, SG, SF, PF, C):
+
+```{r}
+top_players_by_position %>%
+  select(athlete, position_clean, team, salary_million, performance_metric, perf_per_million) %>%
+  kable(caption = "Top Player by Position (Mapped & Cleaned)")
+```
+
+#### 2.3 Top 3 Players per Position
+
+To provide further selection flexibility, the top three players per position are listed below:
+
+```{r}
+top_3_by_position %>%
+  select(athlete, position_clean, team, salary_million, performance_metric, perf_per_million) %>%
+  kable(caption = "Top 3 Players by Position (Performance per Salary)")
+```
+
+In addition, the total payroll required for the proposed starting five and the remaining budget available for bench players were calculated to assess affordability within the team’s cap.
+
+```{r}
+total_starter_salary <- sum(top_players_by_position$salary)
+cat("Total salary of selected starting 5: $", format(round(total_starter_salary, 0), big.mark = ","), "
+")
+cat("Remaining budget for bench players: $", format(round(total_budget - total_starter_salary, 0), big.mark = ","), "
+")
+```
+
+
+### 3. Discussion
+
+Discuss:
+- Implications of results (e.g., unexpected low-cost high-performers)
+- Real-world applicability for Detroit Pistons
+- Limitations of the approach (e.g., no defensive ratings, no PER)
+
+### 4. Conclusion
+
+Summarize:
+- Key findings
+- Recommendations (i.e., which 5 players to sign)
+- Budget utilization
+
+### 5. References
+
+```{r}
+# Format references using `csl: harvard.csl` if required.
+# Example references (to include in .bib file if using citation keys):
+```
+
+- Alamar, B. C. (2013). *Sports Analytics: A Guide for Coaches, Managers, and Other Decision Makers*. Columbia University Press.
+- Berri, D. J., Schmidt, M. B., & Brook, S. L. (2006). *The Wages of Wins: Taking Measure of the Many Myths in Modern Sport*. Stanford University Press.
+- Oliver, D. (2004). *Basketball on Paper: Rules and Tools for Performance Analysis*. Potomac Books.
